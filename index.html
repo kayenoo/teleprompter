@@ -27,6 +27,8 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 #txt{font-size:var(--fs);line-height:var(--lh);font-weight:600;max-width:1000px;margin:0 auto}
 #txt p{margin-bottom:.8em}
 #txt b{color:var(--l);font-weight:800}
+#txt em.cue{font-style:normal;font-size:.5em;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#1a1020;background:#E9B949;padding:.1em .5em;border-radius:6px;vertical-align:middle;margin:0 .15em;white-space:nowrap}
+body.light #txt em.cue{background:#FFE08A}
 #txt i{color:var(--mu);font-style:normal;font-size:.7em}
 #end{color:var(--mu);text-align:center;font-size:14px;padding-top:10px}
 
@@ -134,7 +136,7 @@ body.focus #sc{padding-top:64px}
   <h3>Edit slide <span id="eNum"></span><button class="x" id="eSave">Save</button></h3>
   <input type="text" id="eTitle" placeholder="Slide title">
   <textarea id="eText"></textarea>
-  <p class="hint">Empty line = new paragraph. **word** = purple highlight.</p>
+  <p class="hint">Empty line = new paragraph. **word** = purple highlight. [pause] = yellow stage note (not counted in time).</p>
   <div class="chips"><button class="chip on" id="eSave2">Save</button><button class="chip" data-close>Cancel</button></div>
 </div>
 
@@ -150,101 +152,104 @@ body.focus #sc{padding-top:64px}
 
 <script>
 const DEFAULT = [
-{t:"Cover", s:`Hello everyone! My name is Yeldar Zhumabek, and today I'm running for **LCVP Finance & Legal 27.28**.
+{t:"Cover", s:`[smile, slow] Hello everyone! My name is **Yeldar Zhumabek**, and I'm running for **LCVP Finance & Legal 27.28**.
 
-Before I start, I want to give you just three words. If you remember only one thing from my speech, let it be these: **See. Secure. Serve.** In the next six minutes I'll show you what each of them means for our LC.`},
-{t:"About me", s:`But first, who am I? I'm a second-year Electrical and Computer Engineering student at NU.
+I want to start with three words. [pause] **See.** [pause] **Secure.** [pause] **Serve.** [pause]
 
-In AIESEC I've had **4 terms and 6 roles**. I started as an MKT Team Member, then joined two OCs and iCX B2B. After that I became EwA eR&D Manager, and now I'm iCX Team Leader B2B. Along the way I received three awards: **Best AIESECer, Best OC and Best EwA Manager.**
+Remember them. They will come back.`},
+{t:"About me", s:`[warm, faster] So, who am I? A second-year engineering student at NU.
 
-And here is the important part. Every term I learned something completely new: Figma, cold calling, data analysis, websites, and leading people. My life principle is **"experience over regret"**. That's exactly why I'm applying to F&L, a department I've never been a member of.`},
-{t:"Key strategic focus", s:`So let's talk about F&L. In one sentence: **the money is fine, but the system is not.**
+In AIESEC I've had **4 terms and 6 roles**: MKT, two OCs, iCX B2B, EwA eR&D Manager, and now iCX Team Leader. And I got three awards: **Best AIESECer, Best OC and Best EwA Manager.**
 
-Look at where we start. Only **50 to 90%** of documents are tracked, depending on the month. Last term we had **one bank account freeze**, and it came from document debts. A contract takes about **3 days**. And **30 of our 50 KPIs** are still empty.
+[slower] But here is the funny part. [pause] I have **never** been in F&L.
 
-That's why my vision is an LC that sees its money clearly, never stops because of paperwork, and invests in its growth with confidence.
+Every term I learned something new from zero. Design, sales, data, leading people. My principle is **"experience over regret"**. So F&L is my next big challenge.`},
+{t:"Key strategic focus", s:`[serious] Let's be honest about F&L. [pause] **Our money is fine. Our system is not.**
 
-And this is where my three words come back. **See** means one source of truth: one dashboard, and one written formula for every metric, including MoCR, our months of cash reserves.
+Look at these numbers. [point at slide] Only **50 to 90%** of documents are tracked. Last term our bank account was **frozen once**. A contract takes **3 days**. And **30 of our 50 KPIs** are empty.
 
-**Secure** means zero freezes and zero legal gaps. Here I'll use the **48-hour rule**, so every receipt and closing document comes in within 48 hours of a payment. The second rule is **"Close before you open"**: a department with open documents doesn't start new spending. And every member signs an NDA.
+[slow] So my vision is an LC that **sees** its money clearly, never stops because of paperwork, and invests with confidence.
 
-**Serve** means F&L that nobody has to wait for: a contract in one day, and a budget answer in two.`},
-{t:"Synergies", s:`Of course, F&L can't do this alone, because it stands behind every department.
+[energy up] And here are my three words again.
 
-I see F&L like an **eagle**. It flies above, sees the whole field and dives in only when it's really needed. Our synergy principle is simple: **F&L owns the rules, departments own the deal.**
+**See:** one dashboard, one formula for every number.
 
-In practice, **oGX** gets contract-in-a-day. **iCX** gets a visa checklist and proper OP and EP contracts. **BD** gets a budget template for every package. **EwA** gets a Finance Manager at every project. **MKT** campaigns go through the ROI gate. And **MXP** adds the NDA to onboarding.`},
-{t:"Organizational structure", s:`To deliver all of this, I don't want to rebuild the team. I want to keep the model that already works: **3 Finance Managers and 2 Execution Managers.**
+**Secure:** zero freezes. The **48-hour rule** for every document, and **"Close before you open"**: no new spending with open documents.
 
-Finance Managers run the full money cycle of a project, from the first budget to the last payment. Execution Managers own contracts, documents and legality.
+**Serve:** nobody waits for F&L. A contract in **one day**, a budget answer in **two**.`},
+{t:"Synergies", s:`[lighter] F&L can't do this alone. [pause]
 
-What changes is how we work. We'll have **4-week sprints**, each ending with a **demo day** where managers show the tools they built. There'll be monthly 121s, every tool will have an owner and a guide, and Execution Managers will also take the big contracts, so the LCVP is not the bottleneck.`},
-{t:"KPIs & MoS", s:`Now, how will you know if I did my job? Here are my main KPIs.
+I see F&L like an **eagle**. [smile] It flies above, sees everything, and comes down only when it's needed.
 
-**95%** of documents closed on time, measured by the document tracker every week.
+The rule is simple: **F&L owns the rules. Departments own the deal.**
 
-**Zero** bank account freezes, checked with a weekly tax cabinet and bank check.
+So oGX gets contracts in a day, BD gets a budget for every package, MKT goes through the ROI gate, and every department gets the same fast support.`},
+{t:"Organizational structure", s:`[calm] For the team, I won't break what works. [pause] **3 Finance Managers and 2 Execution Managers.**
 
-Contract turnaround from **3 days down to 1**.
+Finance Managers own the money. Execution Managers own contracts and documents.
 
-**5 out of 5** key metrics with one formula, and no gap between the dashboard and the bank statement.
+What changes is the rhythm. **4-week sprints**, and at the end, a **demo day** where the team shows what they built.`},
+{t:"KPIs & MoS", s:`[confident, clear] Now, how will you know I did my job? [pause] Check me on these.
 
-MoCR of **at least 12 months**, finally verified.
+**95%** of documents closed on time.
 
-**100%** of members with a signed NDA.
+**Zero** account freezes.
 
-And a **90%** score on the Finance & Legal Standards, checked by a quarterly internal audit.`},
-{t:"Innovations & changes", s:`On top of that, I want to test **three data-driven innovations**, all for zero tenge.
+Contracts in **one day**, not three.
 
-The first is **Spend-to-Outcome**. It shows what each tenge actually gives us back, so the EB puts more money where it works best.
+**12 months** of cash reserves, really checked.
 
-The second is **Spend Advisor**. Before we pay for anything, it checks the budget, the price, the cash and the documents. So we catch problems before the money is spent, not after.
+And **90%** on the Finance & Legal Standards.
 
-The third is **Compliance Radar**. It shows which documents are most likely to cause trouble, so we close those first and our account never gets frozen again.
+[slow] Every number has a way to measure it. No feelings, only data.`},
+{t:"Innovations & changes", s:`[excited] And now my favourite part. [pause] Three new tools, and they cost **zero tenge**.
 
-Each one starts as a pilot, and after 60 to 90 days the data decides: **scale, improve or stop.**
+**Spend-to-Outcome** shows what every tenge gives us back, so we put money where it works.
 
-Together with that, I want to **stop** chasing documents after projects and making money decisions on feeling. I want to **start** the contract-in-a-day maker and the ROI gate for every spend of 100K KZT or more. And I want to **continue** what works: the FM/EM split, the Safety Fund and Investment Fund logic, and separation of duties.`},
-{t:"Financial plan & safety", s:`Of course, plans are nice until something goes wrong. So I prepared for that too.
+**Spend Advisor** checks every request **before** we pay: budget, price, cash, documents.
 
-My financial model has three scenarios: **pessimistic, realistic and optimistic**, and each one has its own strategy: **protect, balance and scale.**
+**Compliance Radar** shows which documents can cause trouble, so we fix them first, and our account **never** freezes again.
 
-Then there is **the switch**. Every quarter, if income is below **90%** of the plan, we move to the pessimistic strategy. If it's above **110%**, the EB can scale.
+[slower] Each one is a test. After two or three months, the data decides: keep it or stop it.
 
-We also have a **Safety Fund** with a floor of **825K KZT**, which is 6 months of fixed costs. It's filled first, and only from real cash.
+[quick] So we **stop** chasing documents after projects, **start** contract-in-a-day, and **continue** what already works.`},
+{t:"Financial plan & safety", s:`[serious] But plans are nice until something goes wrong. [pause] So I prepared for that.
 
-If the account freezes, the cause is found in hours. The tax track is lifted by **day 7**, the approval track by **day 45**. And even if income drops by 30%, the year still ends at **plus 6.48 million KZT.**`},
-{t:"Why me", s:`So, why me?
+Three scenarios: **protect, balance, scale.** Every quarter we check. Below **90%** of the plan, we go safe. Above **110%**, we grow.
 
-**First, I build systems that stay.** I left automated data analysis in eR&D, a new website and CRM in iCX, and I've already built an F&L KPI database.
+We have a **Safety Fund** of at least **825K tenge**. If the account freezes, there's a step-by-step plan.
 
-**Second, I've been F&L's customer** in almost every role. I know where money leaks and where documents get stuck, so I bring a fresh perspective.
+[slow, look at people] And even if income drops by **30%**, [pause] we still finish the year with **plus 6.48 million**.`},
+{t:"Why me", s:`[pause, look at people] So, why me?
 
-**Third, I'm equally people- and result-oriented.** I did 8 out of 8 PDPs on time, and all 4 of my members are still active.
+[count on fingers] **One.** I build systems that stay: data tools, a website, a CRM, and already a KPI database for F&L.
 
-**And finally, I have a champion mentality.** This is round 4, and I'm still here, because I'd regret not trying much more than failing. If you get 1% better every day, in one year you're almost **38 times better.** That's my plan for F&L.`},
-{t:"Closing", s:`So let me finish where I started.
+**Two.** I've been F&L's customer in almost every role. I know where it hurts.
 
-I want 27.28 to be the term when our LC could say **yes to ambitious things**, because **the ground under it was solid.**
+**Three.** I care about people **and** results. 8 out of 8 PDPs, and all 4 of my members are still active.
 
-**See. Secure. Serve.** Thank you!`},
-{t:"Q&A", s:`And now I'd love to hear your questions.
+[slower, stronger] **And four.** [pause] This is **round 4**. [pause] And I'm still here. Because I'd regret not trying much more than failing.`},
+{t:"Closing", s:`[slow, calm] I want 27.28 to be the year when our LC can say **yes** to big things, [pause] because the ground under it is **solid**.
 
-*(Breathe. Listen to the full question. Answer in 2–3 sentences, then give one number or example.)*`}
+[pause, smile] **See. Secure. Serve.**
+
+Thank you!`},
+{t:"Q&A", s:`[smile] Now I'm happy to answer your questions.
+
+[Breathe. Listen to the whole question. Answer in 2–3 sentences, then give one number.]`}
 ];
 
-
-var LS="tp_fl_2728_v2";
+var LS="tp_fl_2728_v3";
 var st={};try{st=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){}
 var slides=st.slides||JSON.parse(JSON.stringify(DEFAULT));
 var cfg=Object.assign({speed:30,fs:30,lh:1.45,wpm:140,mirror:false,light:false,auto:false},st.cfg||{});
 var cur=Math.min(st.cur||0,slides.length-1),playing=false,last=0,acc=0,tAcc=0,tStart=0,tRun=false;
 function $(i){return document.getElementById(i)}
 function save(){try{localStorage.setItem(LS,JSON.stringify({slides:slides,cfg:cfg,cur:cur}))}catch(e){}}
-function words(s){return (s.replace(/[*()]/g,"").match(/\S+/g)||[]).length}
+function words(s){return (s.replace(/\[[^\]]*\]/g," ").replace(/[*()]/g,"").match(/\S+/g)||[]).length}
 function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
-function html(s){return s.split(/\n\s*\n/).map(function(p){return "<p>"+esc(p.trim()).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\n/g,"<br>")+"</p>"}).join("")}
+function html(s){return s.split(/\n\s*\n/).map(function(p){return "<p>"+esc(p.trim()).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\[([^\]]+)\]/g,"<em class=cue>$1</em>").replace(/\n/g,"<br>")+"</p>"}).join("")}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(function(){t.style.display="none"},1300)}
 function total(){return slides.reduce(function(a,s){return a+words(s.s)},0)}
 
