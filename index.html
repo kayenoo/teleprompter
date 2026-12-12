@@ -73,6 +73,21 @@ input[type=text]{margin-bottom:8px;font-weight:700}
 .list button.cur{color:var(--l)}
 .list .n{width:24px;color:var(--l)}
 .list .w{margin-left:auto;color:var(--mu);font-weight:500;font-size:12px}
+/* tap zone flash */
+.flash{position:absolute;top:0;bottom:0;width:50%;pointer-events:none;opacity:0;transition:opacity .35s;z-index:3;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:800;color:var(--l)}
+#fL{left:0;background:linear-gradient(90deg,rgba(106,44,168,.25),transparent)}
+#fR{right:0;background:linear-gradient(270deg,rgba(106,44,168,.25),transparent)}
+.flash.on{opacity:1;transition:none}
+/* fullscreen / focus mode */
+#fsCtl{position:fixed;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 10px);display:none;gap:8px;z-index:8}
+#fsCtl button{width:46px;height:46px;border-radius:50%;background:rgba(40,30,50,.75);border:1px solid var(--ln);color:#fff;font-size:17px;font-weight:800}
+#fsInfo{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 12px);display:none;z-index:8;background:rgba(106,44,168,.85);color:#fff;font-weight:800;font-size:13px;padding:6px 10px;border-radius:99px}
+body.focus #top,body.focus #bar{display:none}
+body.focus #app{grid-template-rows:1fr!important;grid-template-columns:1fr!important}
+body.focus #stage{grid-column:1!important;grid-row:1!important}
+body.focus #fsCtl{display:flex}
+body.focus #fsInfo{display:block}
+body.focus #sc{padding-top:64px}
 #toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:9px 16px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:20}
 </style>
 </head>
@@ -83,17 +98,20 @@ input[type=text]{margin-bottom:8px;font-weight:700}
     <div id="ttl"><span id="tname">Cover</span><small id="tinfo"></small></div>
     <button id="timer">0:00</button>
   </div>
-  <div id="stage"><div id="sc"><div id="txt"></div><div id="end">end of slide · press Next</div></div></div>
+  <div id="stage"><div class="flash" id="fL">‹</div><div class="flash" id="fR">›</div><div id="sc"><div id="txt"></div><div id="end">end of slide · press Next</div></div></div>
   <div id="bar">
     <button class="b big" id="prev">‹ Back</button>
     <button class="b" id="bList">☰</button>
     <button class="b play" id="bPlay">▶</button>
     <button class="b" id="bEdit">✎</button>
     <button class="b" id="bSet">⚙</button>
+    <button class="b" id="bFs">⛶</button>
     <button class="b big next" id="next">Next ›</button>
   </div>
 </div>
 <div id="scrim"></div>
+<div id="fsInfo"></div>
+<div id="fsCtl"><button id="fPlay">▶</button><button id="fExit">✕</button></div>
 
 <div class="sheet" id="shSet">
   <h3>Settings <button class="x" data-close>Done</button></h3>
@@ -109,7 +127,7 @@ input[type=text]{margin-bottom:8px;font-weight:700}
     <button class="chip" id="cTimer">Reset timer</button>
     <button class="chip" id="cReset">Reset text</button>
   </div>
-  <p class="hint">Tap the text = play / pause. Swipe left / right = next / back. Rotate the phone for a wide view. Edits save on this phone.</p>
+  <p class="hint">Tap the RIGHT side of the text = next slide, LEFT side = back. ▶ = auto-scroll. ⛶ = full screen. Swipe works too. Rotate the phone for a wide view. Edits save on this phone.</p>
 </div>
 
 <div class="sheet" id="shEdit">
@@ -242,7 +260,7 @@ function applyCfg(){
 }
 function info(){var w=words(slides[cur].s);$("tinfo").textContent="~"+fmt(w/cfg.wpm*60)+" · whole speech ~"+fmt(total()/cfg.wpm*60)}
 function render(){
-  var s=slides[cur];$("badge").textContent=(cur+1)+" / "+slides.length;$("tname").textContent=s.t;
+  var s=slides[cur];$("fsInfo").textContent=(cur+1)+" / "+slides.length+" · "+s.t;$("badge").textContent=(cur+1)+" / "+slides.length;$("tname").textContent=s.t;
   $("txt").innerHTML=html(s.s);$("sc").scrollTop=0;acc=0;
   $("prev").style.opacity=cur?1:.4;$("next").textContent=cur==slides.length-1?"Done":"Next ›";
   info();save();
@@ -255,7 +273,7 @@ function frame(ts){
     if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2){if(cfg.auto&&cur<slides.length-1){go(cur+1)}else{play(false);return}}}
   last=ts;requestAnimationFrame(frame);
 }
-function play(p){playing=p;last=0;$("bPlay").textContent=p?"❚❚":"▶";if(p){requestAnimationFrame(frame);tGo();wake()}}
+function play(p){playing=p;last=0;$("bPlay").textContent=p?"❚❚":"▶";$("fPlay").textContent=p?"❚❚":"▶";if(p){requestAnimationFrame(frame);tGo();wake()}}
 var wl=null;function wake(){try{if(navigator.wakeLock&&!wl)navigator.wakeLock.request("screen").then(function(w){wl=w;w.addEventListener("release",function(){wl=null})}).catch(function(){})}catch(e){}}
 
 function tGo(){if(!tRun){tRun=true;tStart=Date.now()}}
@@ -303,7 +321,19 @@ $("stage").addEventListener("touchmove",function(e){var t=e.touches[0];if(Math.a
 var swiped=0;
 $("stage").addEventListener("touchend",function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=Date.now();go(dx<0?cur+1:cur-1)}},{passive:true});
-$("stage").addEventListener("click",function(){if(Date.now()-swiped<500)return;play(!playing)});
+function flash(id){var f=$(id);f.classList.add("on");setTimeout(function(){f.classList.remove("on")},60)}
+$("stage").addEventListener("click",function(e){if(Date.now()-swiped<500)return;
+  var r=$("stage").getBoundingClientRect(),x=e.clientX-r.left;
+  if(x>r.width/2){if(cur<slides.length-1)flash("fR");go(cur+1)}else{if(cur>0)flash("fL");go(cur-1)}});
+/* fullscreen */
+function fsOn(){document.body.classList.add("focus");var d=document.documentElement,rq=d.requestFullscreen||d.webkitRequestFullscreen;
+  if(rq){try{var p=rq.call(d);if(p&&p.catch)p.catch(function(){})}catch(e){}}info();toast("Full screen · tap ✕ to exit")}
+function fsOff(){document.body.classList.remove("focus");var ex=document.exitFullscreen||document.webkitExitFullscreen;
+  if(ex&&(document.fullscreenElement||document.webkitFullscreenElement)){try{var p=ex.call(document);if(p&&p.catch)p.catch(function(){})}catch(e){}}}
+$("bFs").onclick=fsOn;$("fExit").onclick=function(e){e.stopPropagation();fsOff()};
+$("fPlay").onclick=function(e){e.stopPropagation();play(!playing)};
+document.addEventListener("fullscreenchange",function(){if(!document.fullscreenElement)document.body.classList.remove("focus")});
+document.addEventListener("webkitfullscreenchange",function(){if(!document.webkitFullscreenElement)document.body.classList.remove("focus")});
 
 document.addEventListener("keydown",function(e){if(/TEXTAREA|INPUT/.test(e.target.tagName))return;
   if(e.key=="ArrowRight"||e.key=="PageDown"){e.preventDefault();go(cur+1)}
