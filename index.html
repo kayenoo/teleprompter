@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#08060C">
+<title>Teleprompter · LCVP F&L 27.28</title>
+<style>
+:root{--p:#6A2CA8;--l:#B99BE0;--bg:#08060C;--pn:#17121D;--ln:#2C2436;--tx:#fff;--mu:#9A93A8;--fs:30px;--lh:1.45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden}
+body.light{--bg:#fff;--pn:#F3EDFA;--ln:#E2DAEC;--tx:#0B0B0F;--mu:#5E5A66}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:1fr;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--ln)}
+#badge{background:var(--p);color:#fff;font-weight:800;font-size:14px;padding:6px 11px;border-radius:99px;white-space:nowrap}
+#ttl{flex:1;min-width:0;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ttl small{display:block;font-weight:500;font-size:12px;color:var(--mu)}
+#timer{font-weight:800;font-size:17px;color:var(--l);font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:10px;border:1px solid var(--ln)}
+
+#stage{position:relative;overflow:hidden}
+#sc{position:absolute;inset:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 70vh}
+#sc.mirror{transform:scaleX(-1)}
+#txt{font-size:var(--fs);line-height:var(--lh);font-weight:600;max-width:1000px;margin:0 auto}
+#txt p{margin-bottom:.8em}
+#txt b{color:var(--l);font-weight:800}
+#txt i{color:var(--mu);font-style:normal;font-size:.7em}
+#end{color:var(--mu);text-align:center;font-size:14px;padding-top:10px}
+
+#bar{display:flex;gap:6px;padding:10px 10px;border-top:1px solid var(--ln);align-items:center}
+.b{height:54px;min-width:54px;border-radius:16px;background:var(--pn);border:1px solid var(--ln);font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;padding:0 10px;white-space:nowrap}
+.b.big{flex:1}
+@media (max-width:420px){.b{min-width:46px;padding:0 6px;font-size:15px}}
+.b.next{background:var(--p);border-color:var(--p);color:#fff}
+.b.play{background:#fff;color:#000;border-color:#fff}
+body.light .b.play{background:#000;color:#fff}
+.b:active{transform:scale(.96)}
+
+/* LANDSCAPE: controls go to the right side */
+@media (orientation:landscape) and (max-height:560px){
+  #app{grid-template-rows:auto 1fr;grid-template-columns:1fr 92px}
+  #top{grid-column:1/3;padding:6px 14px}
+  #ttl small{display:inline;margin-left:8px}
+  #stage{grid-column:1;grid-row:2}
+  #bar{grid-column:2;grid-row:2;flex-direction:column;border-top:0;border-left:1px solid var(--ln);padding:8px;justify-content:center}
+  .b{width:74px;height:auto;min-height:44px;flex:1;font-size:14px;padding:0 4px}
+  .b.big{flex:2}
+  #sc{padding:10px 26px 70vh}
+}
+
+/* sheets */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;z-index:9}
+.sheet{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:640px;max-height:92%;overflow:auto;
+  background:var(--pn);border:1px solid var(--ln);border-radius:20px 20px 0 0;padding:16px 18px calc(env(safe-area-inset-bottom) + 16px);display:none;z-index:10}
+.open{display:block!important}
+.sheet h3{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.x{font-size:15px;color:var(--l);font-weight:800;padding:6px 10px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln)}
+.row span:first-child{width:100px;font-weight:700;font-size:14px}
+.row input{flex:1;accent-color:var(--p);height:32px}
+.row .v{width:64px;text-align:right;color:var(--l);font-weight:800;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+.chip{padding:11px 14px;border-radius:12px;background:var(--bg);border:1px solid var(--ln);font-weight:800;font-size:14px}
+.chip.on{background:var(--p);border-color:var(--p);color:#fff}
+textarea,input[type=text]{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--ln);border-radius:12px;padding:12px;font-size:16px;line-height:1.45;font-family:inherit}
+textarea{min-height:45vh;resize:vertical}
+input[type=text]{margin-bottom:8px;font-weight:700}
+.hint{color:var(--mu);font-size:12px;line-height:1.4;margin-top:8px}
+.list button{display:flex;width:100%;gap:12px;padding:13px 4px;border-bottom:1px solid var(--ln);text-align:left;font-weight:700}
+.list button.cur{color:var(--l)}
+.list .n{width:24px;color:var(--l)}
+.list .w{margin-left:auto;color:var(--mu);font-weight:500;font-size:12px}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:9px 16px;border-radius:99px;font-weight:700;font-size:14px;display:none;z-index:20}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="top">
+    <div id="badge">1 / 11</div>
+    <div id="ttl"><span id="tname">Cover</span><small id="tinfo"></small></div>
+    <button id="timer">0:00</button>
+  </div>
+  <div id="stage"><div id="sc"><div id="txt"></div><div id="end">end of slide · press Next</div></div></div>
+  <div id="bar">
+    <button class="b big" id="prev">‹ Back</button>
+    <button class="b" id="bList">☰</button>
+    <button class="b play" id="bPlay">▶</button>
+    <button class="b" id="bEdit">✎</button>
+    <button class="b" id="bSet">⚙</button>
+    <button class="b big next" id="next">Next ›</button>
+  </div>
+</div>
+<div id="scrim"></div>
+
+<div class="sheet" id="shSet">
+  <h3>Settings <button class="x" data-close>Done</button></h3>
+  <div class="row"><span>Scroll speed</span><input type="range" id="speed" min="5" max="120"><span class="v" id="speedV"></span></div>
+  <div class="row"><span>Text size</span><input type="range" id="fs" min="16" max="70"><span class="v" id="fsV"></span></div>
+  <div class="row"><span>Line spacing</span><input type="range" id="lh" min="1.1" max="2.2" step="0.05"><span class="v" id="lhV"></span></div>
+  <div class="row"><span>Your pace</span><input type="range" id="wpm" min="90" max="190" step="5"><span class="v" id="wpmV"></span></div>
+  <div class="chips">
+    <button class="chip" id="cMirror">Mirror</button>
+    <button class="chip" id="cLight">Light theme</button>
+    <button class="chip" id="cAuto">Auto next</button>
+    <button class="chip" id="cAll">Edit whole speech</button>
+    <button class="chip" id="cTimer">Reset timer</button>
+    <button class="chip" id="cReset">Reset text</button>
+  </div>
+  <p class="hint">Tap the text = play / pause. Swipe left / right = next / back. Rotate the phone for a wide view. Edits save on this phone.</p>
+</div>
+
+<div class="sheet" id="shEdit">
+  <h3>Edit slide <span id="eNum"></span><button class="x" id="eSave">Save</button></h3>
+  <input type="text" id="eTitle" placeholder="Slide title">
+  <textarea id="eText"></textarea>
+  <p class="hint">Empty line = new paragraph. **word** = purple highlight.</p>
+  <div class="chips"><button class="chip on" id="eSave2">Save</button><button class="chip" data-close>Cancel</button></div>
+</div>
+
+<div class="sheet" id="shAll">
+  <h3>Whole speech <button class="x" id="aSave">Save</button></h3>
+  <textarea id="aText"></textarea>
+  <p class="hint">Each slide starts with a line like: ## 3 · Key strategic focus</p>
+  <div class="chips"><button class="chip on" id="aSave2">Save</button><button class="chip" id="aCopy">Copy</button><button class="chip" data-close>Cancel</button></div>
+</div>
+
+<div class="sheet" id="shList"><h3>Slides <button class="x" data-close>Close</button></h3><div class="list" id="list"></div></div>
+<div id="toast"></div>
+
+<script>
+const DEFAULT = [
+{t:"Cover", s:`Hello everyone! My name is Yeldar Zhumabek, and today I'm running for **LCVP Finance & Legal 27.28**.
+
+Before I start, I want to give you just three words. If you remember only one thing from my speech, let it be these: **See. Secure. Serve.** In the next six minutes I'll show you what each of them means for our LC.`},
+{t:"About me", s:`But first, who am I? I'm a second-year Electrical and Computer Engineering student at NU.
+
+In AIESEC I've had **4 terms and 6 roles**. I started as an MKT Team Member, then joined two OCs and iCX B2B. After that I became EwA eR&D Manager, and now I'm iCX Team Leader B2B. Along the way I received three awards: **Best AIESECer, Best OC and Best EwA Manager.**
+
+And here is the important part. Every term I learned something completely new: Figma, cold calling, data analysis, websites, and leading people. My life principle is **"experience over regret"**. That's exactly why I'm applying to F&L, a department I've never been a member of.`},
+{t:"Key strategic focus", s:`So let's talk about F&L. In one sentence: **the money is fine, but the system is not.**
+
+Look at where we start. Only **50 to 90%** of documents are tracked, depending on the month. Last term we had **one bank account freeze**, and it came from document debts. A contract takes about **3 days**. And **30 of our 50 KPIs** are still empty.
+
+That's why my vision is an LC that sees its money clearly, never stops because of paperwork, and invests in its growth with confidence.
+
+And this is where my three words come back. **See** means one source of truth: one dashboard, and one written formula for every metric, including MoCR, our months of cash reserves.
+
+**Secure** means zero freezes and zero legal gaps. Here I'll use the **48-hour rule**, so every receipt and closing document comes in within 48 hours of a payment. The second rule is **"Close before you open"**: a department with open documents doesn't start new spending. And every member signs an NDA.
+
+**Serve** means F&L that nobody has to wait for: a contract in one day, and a budget answer in two.`},
+{t:"Synergies", s:`Of course, F&L can't do this alone, because it stands behind every department.
+
+I see F&L like an **eagle**. It flies above, sees the whole field and dives in only when it's really needed. Our synergy principle is simple: **F&L owns the rules, departments own the deal.**
+
+In practice, **oGX** gets contract-in-a-day. **iCX** gets a visa checklist and proper OP and EP contracts. **BD** gets a budget template for every package. **EwA** gets a Finance Manager at every project. **MKT** campaigns go through the ROI gate. And **MXP** adds the NDA to onboarding.`},
+{t:"Organizational structure", s:`To deliver all of this, I don't want to rebuild the team. I want to keep the model that already works: **3 Finance Managers and 2 Execution Managers.**
+
+Finance Managers run the full money cycle of a project, from the first budget to the last payment. Execution Managers own contracts, documents and legality.
+
+What changes is how we work. We'll have **4-week sprints**, each ending with a **demo day** where managers show the tools they built. There'll be monthly 121s, every tool will have an owner and a guide, and Execution Managers will also take the big contracts, so the LCVP is not the bottleneck.`},
+{t:"KPIs & MoS", s:`Now, how will you know if I did my job? Here are my main KPIs.
+
+**95%** of documents closed on time, measured by the document tracker every week.
+
+**Zero** bank account freezes, checked with a weekly tax cabinet and bank check.
+
+Contract turnaround from **3 days down to 1**.
+
+**5 out of 5** key metrics with one formula, and no gap between the dashboard and the bank statement.
+
+MoCR of **at least 12 months**, finally verified.
+
+**100%** of members with a signed NDA.
+
+And a **90%** score on the Finance & Legal Standards, checked by a quarterly internal audit.`},
+{t:"Innovations & changes", s:`On top of that, I want to test **three data-driven innovations**, all for zero tenge.
+
+The first is **Spend-to-Outcome**. It shows what each tenge actually gives us back, so the EB puts more money where it works best.
+
+The second is **Spend Advisor**. Before we pay for anything, it checks the budget, the price, the cash and the documents. So we catch problems before the money is spent, not after.
+
+The third is **Compliance Radar**. It shows which documents are most likely to cause trouble, so we close those first and our account never gets frozen again.
+
+Each one starts as a pilot, and after 60 to 90 days the data decides: **scale, improve or stop.**
+
+Together with that, I want to **stop** chasing documents after projects and making money decisions on feeling. I want to **start** the contract-in-a-day maker and the ROI gate for every spend of 100K KZT or more. And I want to **continue** what works: the FM/EM split, the Safety Fund and Investment Fund logic, and separation of duties.`},
+{t:"Financial plan & safety", s:`Of course, plans are nice until something goes wrong. So I prepared for that too.
+
+My financial model has three scenarios: **pessimistic, realistic and optimistic**, and each one has its own strategy: **protect, balance and scale.**
+
+Then there is **the switch**. Every quarter, if income is below **90%** of the plan, we move to the pessimistic strategy. If it's above **110%**, the EB can scale.
+
+We also have a **Safety Fund** with a floor of **825K KZT**, which is 6 months of fixed costs. It's filled first, and only from real cash.
+
+If the account freezes, the cause is found in hours. The tax track is lifted by **day 7**, the approval track by **day 45**. And even if income drops by 30%, the year still ends at **plus 6.48 million KZT.**`},
+{t:"Why me", s:`So, why me?
+
+**First, I build systems that stay.** I left automated data analysis in eR&D, a new website and CRM in iCX, and I've already built an F&L KPI database.
+
+**Second, I've been F&L's customer** in almost every role. I know where money leaks and where documents get stuck, so I bring a fresh perspective.
+
+**Third, I'm equally people- and result-oriented.** I did 8 out of 8 PDPs on time, and all 4 of my members are still active.
+
+**And finally, I have a champion mentality.** This is round 4, and I'm still here, because I'd regret not trying much more than failing. If you get 1% better every day, in one year you're almost **38 times better.** That's my plan for F&L.`},
+{t:"Closing", s:`So let me finish where I started.
+
+I want 27.28 to be the term when our LC could say **yes to ambitious things**, because **the ground under it was solid.**
+
+**See. Secure. Serve.** Thank you!`},
+{t:"Q&A", s:`And now I'd love to hear your questions.
+
+*(Breathe. Listen to the full question. Answer in 2–3 sentences, then give one number or example.)*`}
+];
+
+
+var LS="tp_fl_2728_v2";
+var st={};try{st=JSON.parse(localStorage.getItem(LS)||"{}")||{}}catch(e){}
+var slides=st.slides||JSON.parse(JSON.stringify(DEFAULT));
+var cfg=Object.assign({speed:30,fs:30,lh:1.45,wpm:140,mirror:false,light:false,auto:false},st.cfg||{});
+var cur=Math.min(st.cur||0,slides.length-1),playing=false,last=0,acc=0,tAcc=0,tStart=0,tRun=false;
+function $(i){return document.getElementById(i)}
+function save(){try{localStorage.setItem(LS,JSON.stringify({slides:slides,cfg:cfg,cur:cur}))}catch(e){}}
+function words(s){return (s.replace(/[*()]/g,"").match(/\S+/g)||[]).length}
+function fmt(s){s=Math.max(0,Math.round(s));return Math.floor(s/60)+":"+("0"+s%60).slice(-2)}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function html(s){return s.split(/\n\s*\n/).map(function(p){return "<p>"+esc(p.trim()).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/\*(.+?)\*/g,"<i>$1</i>").replace(/\n/g,"<br>")+"</p>"}).join("")}
+function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t.h);t.h=setTimeout(function(){t.style.display="none"},1300)}
+function total(){return slides.reduce(function(a,s){return a+words(s.s)},0)}
+
+function applyCfg(){
+  var r=document.documentElement.style;r.setProperty("--fs",cfg.fs+"px");r.setProperty("--lh",cfg.lh);
+  $("sc").classList.toggle("mirror",cfg.mirror);document.body.classList.toggle("light",cfg.light);
+  $("speed").value=cfg.speed;$("speedV").textContent=cfg.speed;
+  $("fs").value=cfg.fs;$("fsV").textContent=cfg.fs+"px";
+  $("lh").value=cfg.lh;$("lhV").textContent=(+cfg.lh).toFixed(2);
+  $("wpm").value=cfg.wpm;$("wpmV").textContent=cfg.wpm+" wpm";
+  $("cMirror").classList.toggle("on",cfg.mirror);$("cLight").classList.toggle("on",cfg.light);$("cAuto").classList.toggle("on",cfg.auto);
+  info();save();
+}
+function info(){var w=words(slides[cur].s);$("tinfo").textContent="~"+fmt(w/cfg.wpm*60)+" · whole speech ~"+fmt(total()/cfg.wpm*60)}
+function render(){
+  var s=slides[cur];$("badge").textContent=(cur+1)+" / "+slides.length;$("tname").textContent=s.t;
+  $("txt").innerHTML=html(s.s);$("sc").scrollTop=0;acc=0;
+  $("prev").style.opacity=cur?1:.4;$("next").textContent=cur==slides.length-1?"Done":"Next ›";
+  info();save();
+}
+function go(i){if(i<0)return;if(i>=slides.length){toast("Last slide");return}cur=i;render();if(cur>0)tGo()}
+
+function frame(ts){
+  if(!playing)return;
+  if(last){var sc=$("sc");acc+=cfg.speed*(ts-last)/1000;if(acc>=1){var px=Math.floor(acc);sc.scrollTop+=px;acc-=px}
+    if(sc.scrollTop+sc.clientHeight>=sc.scrollHeight-2){if(cfg.auto&&cur<slides.length-1){go(cur+1)}else{play(false);return}}}
+  last=ts;requestAnimationFrame(frame);
+}
+function play(p){playing=p;last=0;$("bPlay").textContent=p?"❚❚":"▶";if(p){requestAnimationFrame(frame);tGo();wake()}}
+var wl=null;function wake(){try{if(navigator.wakeLock&&!wl)navigator.wakeLock.request("screen").then(function(w){wl=w;w.addEventListener("release",function(){wl=null})}).catch(function(){})}catch(e){}}
+
+function tGo(){if(!tRun){tRun=true;tStart=Date.now()}}
+setInterval(function(){var ms=tAcc+(tRun?Date.now()-tStart:0);$("timer").textContent=fmt(ms/1000)},300);
+$("timer").onclick=function(){if(tRun){tAcc+=Date.now()-tStart;tRun=false;toast("Timer paused")}else{tGo();toast("Timer on")}};
+
+function openSh(id){closeSh();play(false);$(id).classList.add("open");$("scrim").classList.add("open")}
+function closeSh(){var a=document.querySelectorAll(".sheet");for(var i=0;i<a.length;i++)a[i].classList.remove("open");$("scrim").classList.remove("open")}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("[data-close]"))closeSh()});
+$("scrim").onclick=closeSh;
+
+$("next").onclick=function(){go(cur+1)};
+$("prev").onclick=function(){go(cur-1)};
+$("bPlay").onclick=function(){play(!playing)};
+$("bSet").onclick=function(){openSh("shSet")};
+$("bList").onclick=function(){$("list").innerHTML=slides.map(function(s,i){return '<button data-i="'+i+'" class="'+(i==cur?"cur":"")+'"><span class="n">'+(i+1)+'</span>'+esc(s.t)+'<span class="w">~'+fmt(words(s.s)/cfg.wpm*60)+'</span></button>'}).join("");openSh("shList")};
+$("list").onclick=function(e){var b=e.target.closest("button");if(b){closeSh();go(+b.dataset.i)}};
+
+$("bEdit").onclick=function(){$("eNum").textContent=cur+1;$("eTitle").value=slides[cur].t;$("eText").value=slides[cur].s;openSh("shEdit")};
+function eSave(){slides[cur]={t:$("eTitle").value.trim()||"Slide",s:$("eText").value.trim()};closeSh();render();toast("Saved")}
+$("eSave").onclick=eSave;$("eSave2").onclick=eSave;
+
+$("cAll").onclick=function(){$("aText").value=slides.map(function(s,i){return "## "+(i+1)+" · "+s.t+"\n"+s.s}).join("\n\n");openSh("shAll")};
+function aSave(){var parts=$("aText").value.split(/^##\s*/m).map(function(x){return x.trim()}).filter(Boolean);
+  if(!parts.length){toast("Empty");return}
+  slides=parts.map(function(p){var n=p.indexOf("\n");var h=(n<0?p:p.slice(0,n)).replace(/^\d+\s*[·.\-:]?\s*/,"").trim();return {t:h||"Slide",s:n<0?"":p.slice(n+1).trim()}});
+  cur=Math.min(cur,slides.length-1);closeSh();render();toast("Saved")}
+$("aSave").onclick=aSave;$("aSave2").onclick=aSave;
+$("aCopy").onclick=function(){var t=$("aText");t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand("copy")}toast("Copied")};
+
+$("speed").oninput=function(){cfg.speed=+this.value;applyCfg()};
+$("fs").oninput=function(){cfg.fs=+this.value;applyCfg()};
+$("lh").oninput=function(){cfg.lh=+this.value;applyCfg()};
+$("wpm").oninput=function(){cfg.wpm=+this.value;applyCfg()};
+$("cMirror").onclick=function(){cfg.mirror=!cfg.mirror;applyCfg()};
+$("cLight").onclick=function(){cfg.light=!cfg.light;applyCfg()};
+$("cAuto").onclick=function(){cfg.auto=!cfg.auto;applyCfg()};
+$("cTimer").onclick=function(){tAcc=0;tRun=false;toast("Timer reset")};
+$("cReset").onclick=function(){if(confirm("Bring back the original text? Your edits will be lost.")){slides=JSON.parse(JSON.stringify(DEFAULT));cur=0;closeSh();render();toast("Original text back")}};
+
+/* tap = play/pause, swipe = slides */
+var sx=0,sy=0,stt=0,mv=false;
+$("stage").addEventListener("touchstart",function(e){var t=e.touches[0];sx=t.clientX;sy=t.clientY;stt=Date.now();mv=false},{passive:true});
+$("stage").addEventListener("touchmove",function(e){var t=e.touches[0];if(Math.abs(t.clientX-sx)>12||Math.abs(t.clientY-sy)>12)mv=true},{passive:true});
+var swiped=0;
+$("stage").addEventListener("touchend",function(e){var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
+  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){swiped=Date.now();go(dx<0?cur+1:cur-1)}},{passive:true});
+$("stage").addEventListener("click",function(){if(Date.now()-swiped<500)return;play(!playing)});
+
+document.addEventListener("keydown",function(e){if(/TEXTAREA|INPUT/.test(e.target.tagName))return;
+  if(e.key=="ArrowRight"||e.key=="PageDown"){e.preventDefault();go(cur+1)}
+  else if(e.key=="ArrowLeft"||e.key=="PageUp"){e.preventDefault();go(cur-1)}
+  else if(e.key==" "){e.preventDefault();play(!playing)}});
+
+applyCfg();render();
+</script>
+</body>
+</html>
